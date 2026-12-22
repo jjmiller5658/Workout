@@ -2,50 +2,142 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Workout</title>
 <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0066cc">
 <style>
-body { font-family: system-ui; margin: 0; padding: 16px; background: #111; color: #eee; }
-.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-.tab { padding: 8px 16px; background: #333; border: none; color: white; border-radius: 8px; }
-.tab.active { background: #0066cc; }
-.exercise { margin: 12px 0; padding: 12px; background: #222; border-radius: 8px; }
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:12px;background:#111;color:#eee;line-height:1.4}
+h1{font-size:1.4rem;margin:0 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;position:sticky;top:0;background:#111;padding:8px 0;z-index:10}
+.tab{flex:1;padding:10px;background:#333;border:none;color:#fff;border-radius:8px;font-size:0.95rem}
+.tab.active{background:#0066cc}
+.exercise{margin:10px 0;padding:12px;background:#222;border-radius:10px;border-left:4px solid #0066cc}
+.exercise h3{margin:0 0 4px;font-size:1.05rem}
+.exercise .meta{color:#aaa;font-size:0.85rem;margin-bottom:6px}
+.exercise .cue{font-size:0.85rem;color:#ccc;margin-top:4px}
+button.timer{background:#0066cc;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:0.85rem;margin-top:6px}
+#log-content{white-space:pre-wrap;font-size:0.9rem}
+.day-header{font-size:1.2rem;margin:16px 0 8px;color:#4da6ff}
 </style>
 </head>
 <body>
 <h1>Workout</h1>
 <div class="tabs">
-<button class="tab active" onclick="show('today')">Today</button>
-<button class="tab" onclick="show('week')">Week</button>
-<button class="tab" onclick="show('log')">Log</button>
+<button class="tab active" data-tab="today">Today</button>
+<button class="tab" data-tab="week">Week</button>
+<button class="tab" data-tab="log">Log</button>
 </div>
-<div id="today">
-<h2>Day 1 – Back and rear delts</h2>
-<div class="exercise">Pull-ups: 4 sets, 5–15, 120s rest. Cue: Road to 20.</div>
-<div class="exercise">Dumbbell squat: 3×5, 120s.</div>
-<div class="exercise">Flat dumbbell bench: 3×5, 45s.</div>
-<div class="exercise">One-arm dumbbell row: 3×8–12, 45s.</div>
-<div class="exercise">Dumbbell RDL: 3×5–8, 45s.</div>
-<div class="exercise">Band face pull: 3×12–15, 45s.</div>
-<div class="exercise">Band pull-apart: 2×15–20, 30s.</div>
-<div class="exercise">Hanging knee raise: 2×8–12, 30s.</div>
-</div>
-<div id="week" style="display:none">
-<p>Day 1: Back and rear delts</p>
-<p>Day 2: Arms</p>
-<p>Day 3: Delts, chest, calves</p>
-</div>
+<div id="today"></div>
+<div id="week" style="display:none"></div>
 <div id="log" style="display:none">
-<p>Log coming soon (localStorage).</p>
+<h2>Log</h2>
+<div id="log-content">No sessions logged yet.</div>
+<button onclick="clearLog()" style="margin-top:12px;background:#444;color:#fff;border:none;padding:8px 16px;border-radius:6px">Clear Log</button>
 </div>
 <script>
-function show(id) {
-  document.querySelectorAll('#today, #week, #log').forEach(el => el.style.display = 'none');
+const PLAN = [
+  {name:"Day 1 – Back and rear delts", exercises:[
+    {name:"Pull-ups", sets:"4 sets, 5–15", rest:120, cue:"Road to 20. Bodyweight, no bag. Set 1 stops with 1 left. Sets 2–4 are half of set 1. No negatives."},
+    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups. Leave 1–2 on first sets. Last set: slow negatives."},
+    {name:"Flat dumbbell bench", sets:"3×5", rest:45, cue:"Same bells as row and RDL. Leave 1–2. Press up fast."},
+    {name:"One-arm dumbbell row", sets:"3×8–12", rest:45, cue:"Same bells. No swing. Last set lighter or band."},
+    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells. Hinge to knees. Leave 1–2."},
+    {name:"Band face pull", sets:"3×12–15", rest:45, cue:"Band. Last set easier band."},
+    {name:"Band pull-apart", sets:"2×15–20", rest:30, cue:"Bonus with knee raises."},
+    {name:"Hanging knee raise", sets:"2×8–12", rest:30, cue:"Bonus. Stop if hip flexors cramp."}
+  ]},
+  {name:"Day 2 – Arms", exercises:[
+    {name:"Pull-ups", sets:"3×3–5", rest:120, cue:"Backpack. Leave 2, then 2, then 1."},
+    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups."},
+    {name:"Incline dumbbell bench", sets:"3×5", rest:45, cue:"Same bells as RDL."},
+    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells as incline."},
+    {name:"Dumbbell or band curl", sets:"3×8–12", rest:45, cue:"Lighter bell. Last set past failure."},
+    {name:"Hammer curl", sets:"2×8–12", rest:30, cue:"Same bells."},
+    {name:"Overhead dumbbell triceps", sets:"3×8–12", rest:45, cue:"One bell then band."},
+    {name:"Band pushdown", sets:"2×12–15", rest:30, cue:"Band. Last set past burn."}
+  ]},
+  {name:"Day 3 – Delts, chest, calves", exercises:[
+    {name:"Pull-ups", sets:"5×3–8", rest:120, cue:"Easy sets of half Day 1 score."},
+    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups."},
+    {name:"Decline dumbbell bench", sets:"3×5", rest:45, cue:"Same bells. Flat if shoulder complains."},
+    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells."},
+    {name:"Standing dumbbell calf raise", sets:"3×12–15", rest:45, cue:"Same bells. Last set one-leg negatives."},
+    {name:"Dumbbell side raise", sets:"3×12–15", rest:45, cue:"Light bell. Last set keep going."},
+    {name:"Dumbbell fly", sets:"2×10–12", rest:30, cue:"Same light bells."},
+    {name:"Dumbbell front raise", sets:"2×10–12", rest:30, cue:"Same light bells. Skip if shoulder hot."}
+  ]}
+];
+
+function renderDay(day, container) {
+  let html = `<div class="day-header">${day.name}</div>`;
+  day.exercises.forEach((ex, i) => {
+    html += `<div class="exercise">
+      <h3>${ex.name}</h3>
+      <div class="meta">${ex.sets} · ${ex.rest}s rest</div>
+      <div class="cue">${ex.cue}</div>
+      <button class="timer" onclick="startTimer(${ex.rest}, this)">Start ${ex.rest}s rest</button>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function showTab(id) {
+  document.querySelectorAll('#today,#week,#log').forEach(el => el.style.display = 'none');
   document.getElementById(id).style.display = 'block';
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  event.target.classList.add('active');
+  document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');
+  if (id === 'log') renderLog();
 }
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => showTab(btn.dataset.tab));
+});
+
+// Today = Day 1 for now (or cycle later)
+renderDay(PLAN[0], document.getElementById('today'));
+
+let weekHtml = '';
+PLAN.forEach(d => { weekHtml += `<div class="day-header">${d.name}</div><p>${d.exercises.length} exercises</p>`; });
+document.getElementById('week').innerHTML = weekHtml;
+
+function startTimer(seconds, btn) {
+  let remaining = seconds;
+  const original = btn.textContent;
+  btn.disabled = true;
+  const interval = setInterval(() => {
+    remaining--;
+    btn.textContent = remaining + 's';
+    if (remaining <= 0) {
+      clearInterval(interval);
+      btn.textContent = 'Done';
+      setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1500);
+    }
+  }, 1000);
+}
+
+function logSession() {
+  const entry = new Date().toLocaleString() + ' - Session completed\n';
+  const logs = JSON.parse(localStorage.getItem('workoutLogs') || '[]');
+  logs.push(entry);
+  localStorage.setItem('workoutLogs', JSON.stringify(logs));
+  renderLog();
+}
+
+function renderLog() {
+  const logs = JSON.parse(localStorage.getItem('workoutLogs') || '[]');
+  document.getElementById('log-content').textContent = logs.length ? logs.join('\n') : 'No sessions logged yet.';
+}
+
+function clearLog() {
+  localStorage.removeItem('workoutLogs');
+  renderLog();
+}
+
+// Simple log button for today
+document.getElementById('today').insertAdjacentHTML('beforeend', '<button onclick="logSession()" style="width:100%;margin-top:16px;padding:12px;background:#228822;color:#fff;border:none;border-radius:8px;font-size:1rem">Log Session</button>');
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
