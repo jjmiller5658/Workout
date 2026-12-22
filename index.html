@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workout</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body { font-family: system-ui; margin: 0; padding: 16px; background: #111; color: #eee; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { padding: 8px 16px; background: #333; border: none; color: white; border-radius: 8px; }
+.tab.active { background: #0066cc; }
+.exercise { margin: 12px 0; padding: 12px; background: #222; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Workout</h1>
+<div class="tabs">
+<button class="tab active" onclick="show('today')">Today</button>
+<button class="tab" onclick="show('week')">Week</button>
+<button class="tab" onclick="show('log')">Log</button>
+</div>
+<div id="today">
+<h2>Day 1 – Back and rear delts</h2>
+<div class="exercise">Pull-ups: 4 sets, 5–15, 120s rest. Cue: Road to 20.</div>
+<div class="exercise">Dumbbell squat: 3×5, 120s.</div>
+<div class="exercise">Flat dumbbell bench: 3×5, 45s.</div>
+<div class="exercise">One-arm dumbbell row: 3×8–12, 45s.</div>
+<div class="exercise">Dumbbell RDL: 3×5–8, 45s.</div>
+<div class="exercise">Band face pull: 3×12–15, 45s.</div>
+<div class="exercise">Band pull-apart: 2×15–20, 30s.</div>
+<div class="exercise">Hanging knee raise: 2×8–12, 30s.</div>
+</div>
+<div id="week" style="display:none">
+<p>Day 1: Back and rear delts</p>
+<p>Day 2: Arms</p>
+<p>Day 3: Delts, chest, calves</p>
+</div>
+<div id="log" style="display:none">
+<p>Log coming soon (localStorage).</p>
+</div>
+<script>
+function show(id) {
+  document.querySelectorAll('#today, #week, #log').forEach(el => el.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
