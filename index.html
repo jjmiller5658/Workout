@@ -17,12 +17,10 @@ button.danger{background:#cc3333}
 .session-timer{font-weight:bold;font-size:1.3rem;margin-left:auto}
 .exercise{background:#222;margin:12px 0;padding:14px;border-radius:10px;border-left:5px solid #0066cc;position:relative}
 .exercise.sortable-ghost{opacity:0.4}
-.ex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
+.ex-header{display:flex;justify-content:space-between;align-items:center}
 .ex-name{font-weight:bold;font-size:1.15rem;cursor:pointer;flex:1}
-.handle{font-size:1.4rem;padding:8px;cursor:grab;user-select:none;-webkit-user-select:none}
-.arrow{font-size:1.2rem;padding:8px;cursor:pointer;user-select:none;transition:transform 0.2s}
-.arrow.expanded{transform:rotate(90deg)}
-.sets-summary{color:#aaa;font-size:0.95rem;margin-left:8px}
+.handle{font-size:1.5rem;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none;min-width:44px;text-align:center}
+.sets-summary{color:#aaa;font-size:0.95rem;margin-right:8px}
 .details{display:none;margin-top:10px}
 .details.open{display:block}
 .sets-control{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:1.05rem}
@@ -97,6 +95,7 @@ let restInterval = null;
 let restRemaining = 0;
 let history = JSON.parse(localStorage.getItem('workoutHistory') || '{}');
 let sortable = null;
+let isDragging = false;
 
 function saveHistory() {
   localStorage.setItem('workoutHistory', JSON.stringify(history));
@@ -132,10 +131,9 @@ function renderExercises() {
     div.dataset.idx = idx;
     div.innerHTML = `
       <div class="ex-header">
-        <span class="arrow" onclick="toggleDetails(${idx})">▶</span>
         <span class="ex-name" onclick="changeExercise(${idx})">${ex.name}</span>
         <span class="sets-summary">${ex.sets} sets</span>
-        <span class="handle">≡</span>
+        <span class="handle" data-idx="${idx}">≡</span>
       </div>
       <div class="details" id="details-${idx}">
         <div class="sets-control">
@@ -148,20 +146,23 @@ function renderExercises() {
     renderSets(idx, ex.sets, lastW);
   });
   initSortable();
+  attachHandleTaps();
+}
+
+function attachHandleTaps() {
+  document.querySelectorAll('.handle').forEach(handle => {
+    handle.addEventListener('click', function(e) {
+      if (isDragging) return;
+      const idx = this.dataset.idx;
+      toggleDetails(idx);
+    });
+  });
 }
 
 function toggleDetails(idx) {
   const details = document.getElementById(`details-${idx}`);
-  const arrow = details.previousElementSibling.querySelector('.arrow');
-  if (details.classList.contains('open')) {
-    details.classList.remove('open');
-    arrow.classList.remove('expanded');
-    arrow.textContent = '▶';
-  } else {
-    details.classList.add('open');
-    arrow.classList.add('expanded');
-    arrow.textContent = '▼';
-  }
+  if (!details) return;
+  details.classList.toggle('open');
 }
 
 function renderSets(exIdx, numSets, defaultWeight) {
@@ -186,7 +187,6 @@ function changeSets(exIdx, delta) {
   day.exercises[exIdx].sets = Math.max(1, day.exercises[exIdx].sets + delta);
   const span = document.getElementById(`sets-${exIdx}`);
   if (span) span.textContent = day.exercises[exIdx].sets;
-  // Update the summary in the header
   const header = document.querySelector(`[data-idx="${exIdx}"] .sets-summary`);
   if (header) header.textContent = day.exercises[exIdx].sets + ' sets';
   const lastW = getLastWeight(day.exercises[exIdx].name);
@@ -216,7 +216,11 @@ function initSortable() {
     handle: '.handle',
     animation: 150,
     ghostClass: 'sortable-ghost',
+    delay: 150,
+    delayOnTouchOnly: true,
+    onStart: function() { isDragging = true; },
     onEnd: function() {
+      isDragging = false;
       const newOrder = Array.from(container.children).map(el => parseInt(el.dataset.idx));
       const day = PLAN[currentDay];
       const reordered = newOrder.map(i => day.exercises[i]);
