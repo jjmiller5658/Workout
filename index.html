@@ -15,11 +15,16 @@ h1{font-size:1.5rem;margin:0 0 12px}
 button.primary{background:#0066cc}
 button.danger{background:#cc3333}
 .session-timer{font-weight:bold;font-size:1.3rem;margin-left:auto}
-.exercise{background:#222;margin:12px 0;padding:14px;border-radius:10px;border-left:5px solid #0066cc;position:relative;touch-action:none}
+.exercise{background:#222;margin:12px 0;padding:14px;border-radius:10px;border-left:5px solid #0066cc;position:relative}
 .exercise.sortable-ghost{opacity:0.4}
-.ex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
 .ex-name{font-weight:bold;font-size:1.15rem;cursor:pointer;flex:1}
 .handle{font-size:1.4rem;padding:8px;cursor:grab;user-select:none;-webkit-user-select:none}
+.arrow{font-size:1.2rem;padding:8px;cursor:pointer;user-select:none;transition:transform 0.2s}
+.arrow.expanded{transform:rotate(90deg)}
+.sets-summary{color:#aaa;font-size:0.95rem;margin-left:8px}
+.details{display:none;margin-top:10px}
+.details.open{display:block}
 .sets-control{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:1.05rem}
 .sets-control button{padding:8px 14px;min-height:40px}
 .set-row{display:grid;grid-template-columns:50px 1fr 1fr 1fr;gap:8px;align-items:center;margin:8px 0;font-size:1rem}
@@ -127,18 +132,36 @@ function renderExercises() {
     div.dataset.idx = idx;
     div.innerHTML = `
       <div class="ex-header">
+        <span class="arrow" onclick="toggleDetails(${idx})">▶</span>
         <span class="ex-name" onclick="changeExercise(${idx})">${ex.name}</span>
+        <span class="sets-summary">${ex.sets} sets</span>
         <span class="handle">≡</span>
       </div>
-      <div class="sets-control">
-        Sets: <button onclick="changeSets(${idx}, -1)">−</button> <span id="sets-${idx}">${ex.sets}</span> <button onclick="changeSets(${idx}, 1)">+</button>
+      <div class="details" id="details-${idx}">
+        <div class="sets-control">
+          Sets: <button onclick="changeSets(${idx}, -1)">−</button> <span id="sets-${idx}">${ex.sets}</span> <button onclick="changeSets(${idx}, 1)">+</button>
+        </div>
+        <div id="sets-container-${idx}"></div>
       </div>
-      <div id="sets-container-${idx}"></div>
     `;
     container.appendChild(div);
     renderSets(idx, ex.sets, lastW);
   });
   initSortable();
+}
+
+function toggleDetails(idx) {
+  const details = document.getElementById(`details-${idx}`);
+  const arrow = details.previousElementSibling.querySelector('.arrow');
+  if (details.classList.contains('open')) {
+    details.classList.remove('open');
+    arrow.classList.remove('expanded');
+    arrow.textContent = '▶';
+  } else {
+    details.classList.add('open');
+    arrow.classList.add('expanded');
+    arrow.textContent = '▼';
+  }
 }
 
 function renderSets(exIdx, numSets, defaultWeight) {
@@ -163,6 +186,9 @@ function changeSets(exIdx, delta) {
   day.exercises[exIdx].sets = Math.max(1, day.exercises[exIdx].sets + delta);
   const span = document.getElementById(`sets-${exIdx}`);
   if (span) span.textContent = day.exercises[exIdx].sets;
+  // Update the summary in the header
+  const header = document.querySelector(`[data-idx="${exIdx}"] .sets-summary`);
+  if (header) header.textContent = day.exercises[exIdx].sets + ' sets';
   const lastW = getLastWeight(day.exercises[exIdx].name);
   renderSets(exIdx, day.exercises[exIdx].sets, lastW);
 }
@@ -195,7 +221,6 @@ function initSortable() {
       const day = PLAN[currentDay];
       const reordered = newOrder.map(i => day.exercises[i]);
       day.exercises = reordered;
-      // Re-render to reset indices cleanly
       setTimeout(renderExercises, 50);
     }
   });
