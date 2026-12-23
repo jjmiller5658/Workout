@@ -5,140 +5,290 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Workout</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0066cc">
+<meta name="theme-color" content="#111">
 <style>
 *{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:12px;background:#111;color:#eee;line-height:1.4}
-h1{font-size:1.4rem;margin:0 0 12px}
-.tabs{display:flex;gap:6px;margin-bottom:14px;position:sticky;top:0;background:#111;padding:8px 0;z-index:10}
-.tab{flex:1;padding:10px;background:#333;border:none;color:#fff;border-radius:8px;font-size:0.95rem}
-.tab.active{background:#0066cc}
-.exercise{margin:10px 0;padding:12px;background:#222;border-radius:10px;border-left:4px solid #0066cc}
-.exercise h3{margin:0 0 4px;font-size:1.05rem}
-.exercise .meta{color:#aaa;font-size:0.85rem;margin-bottom:6px}
-.exercise .cue{font-size:0.85rem;color:#ccc;margin-top:4px}
-button.timer{background:#0066cc;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:0.85rem;margin-top:6px}
-#log-content{white-space:pre-wrap;font-size:0.9rem}
-.day-header{font-size:1.2rem;margin:16px 0 8px;color:#4da6ff}
+body{font-family:system-ui,sans-serif;margin:0;padding:8px;background:#111;color:#eee;padding-bottom:120px}
+h1{font-size:1.3rem;margin:0 0 8px}
+.top-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.day-select,button{background:#333;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-size:0.9rem}
+button.primary{background:#0066cc}
+button.danger{background:#cc3333}
+.session-timer{font-weight:bold;font-size:1.1rem;margin-left:auto}
+.exercise{background:#222;margin:8px 0;padding:10px;border-radius:8px;border-left:4px solid #0066cc;position:relative}
+.exercise.dragging{opacity:0.5}
+.ex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ex-name{font-weight:bold;font-size:1.05rem;cursor:pointer}
+.sets-control{display:flex;gap:6px;align-items:center;margin:6px 0}
+.set-row{display:grid;grid-template-columns:40px 1fr 1fr 1fr;gap:6px;align-items:center;margin:4px 0;font-size:0.9rem}
+.set-row input{width:100%;padding:6px;background:#333;color:#fff;border:1px solid #555;border-radius:4px}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#1a1a1a;padding:10px;border-top:1px solid #333;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.rest-btn{background:#444;min-width:70px}
+.rest-btn.active{background:#cc6600}
+#rest-display{font-size:1.2rem;font-weight:bold;min-width:80px;text-align:center}
 </style>
 </head>
 <body>
-<h1>Workout</h1>
-<div class="tabs">
-<button class="tab active" data-tab="today">Today</button>
-<button class="tab" data-tab="week">Week</button>
-<button class="tab" data-tab="log">Log</button>
+<div class="top-bar">
+<select class="day-select" id="daySelect"></select>
+<button class="primary" id="startBtn">Start Workout</button>
+<button class="danger" id="stopBtn" style="display:none">Stop</button>
+<div class="session-timer" id="sessionTimer">0:00</div>
 </div>
-<div id="today"></div>
-<div id="week" style="display:none"></div>
-<div id="log" style="display:none">
-<h2>Log</h2>
-<div id="log-content">No sessions logged yet.</div>
-<button onclick="clearLog()" style="margin-top:12px;background:#444;color:#fff;border:none;padding:8px 16px;border-radius:6px">Clear Log</button>
+<div id="exercises"></div>
+<div class="bottom-bar">
+<button class="rest-btn" data-mins="2">2 min</button>
+<button class="rest-btn" data-mins="3">3 min</button>
+<button class="rest-btn" data-mins="4">4 min</button>
+<div id="rest-display">--:--</div>
+<button id="cancelRest" style="display:none">Cancel</button>
 </div>
 <script>
+const ALL_EXERCISES = [
+  "Pull-ups","Dumbbell squat","Flat dumbbell bench","One-arm dumbbell row","Dumbbell RDL","Band face pull","Band pull-apart","Hanging knee raise",
+  "Incline dumbbell bench","Dumbbell or band curl","Hammer curl","Overhead dumbbell triceps","Band pushdown",
+  "Decline dumbbell bench","Standing dumbbell calf raise","Dumbbell side raise","Dumbbell fly","Dumbbell front raise"
+];
+
 const PLAN = [
   {name:"Day 1 – Back and rear delts", exercises:[
-    {name:"Pull-ups", sets:"4 sets, 5–15", rest:120, cue:"Road to 20. Bodyweight, no bag. Set 1 stops with 1 left. Sets 2–4 are half of set 1. No negatives."},
-    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups. Leave 1–2 on first sets. Last set: slow negatives."},
-    {name:"Flat dumbbell bench", sets:"3×5", rest:45, cue:"Same bells as row and RDL. Leave 1–2. Press up fast."},
-    {name:"One-arm dumbbell row", sets:"3×8–12", rest:45, cue:"Same bells. No swing. Last set lighter or band."},
-    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells. Hinge to knees. Leave 1–2."},
-    {name:"Band face pull", sets:"3×12–15", rest:45, cue:"Band. Last set easier band."},
-    {name:"Band pull-apart", sets:"2×15–20", rest:30, cue:"Bonus with knee raises."},
-    {name:"Hanging knee raise", sets:"2×8–12", rest:30, cue:"Bonus. Stop if hip flexors cramp."}
+    {name:"Pull-ups", sets:4, rest:120},
+    {name:"Dumbbell squat", sets:3, rest:120},
+    {name:"Flat dumbbell bench", sets:3, rest:45},
+    {name:"One-arm dumbbell row", sets:3, rest:45},
+    {name:"Dumbbell RDL", sets:3, rest:45},
+    {name:"Band face pull", sets:3, rest:45},
+    {name:"Band pull-apart", sets:2, rest:30},
+    {name:"Hanging knee raise", sets:2, rest:30}
   ]},
   {name:"Day 2 – Arms", exercises:[
-    {name:"Pull-ups", sets:"3×3–5", rest:120, cue:"Backpack. Leave 2, then 2, then 1."},
-    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups."},
-    {name:"Incline dumbbell bench", sets:"3×5", rest:45, cue:"Same bells as RDL."},
-    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells as incline."},
-    {name:"Dumbbell or band curl", sets:"3×8–12", rest:45, cue:"Lighter bell. Last set past failure."},
-    {name:"Hammer curl", sets:"2×8–12", rest:30, cue:"Same bells."},
-    {name:"Overhead dumbbell triceps", sets:"3×8–12", rest:45, cue:"One bell then band."},
-    {name:"Band pushdown", sets:"2×12–15", rest:30, cue:"Band. Last set past burn."}
+    {name:"Pull-ups", sets:3, rest:120},
+    {name:"Dumbbell squat", sets:3, rest:120},
+    {name:"Incline dumbbell bench", sets:3, rest:45},
+    {name:"Dumbbell RDL", sets:3, rest:45},
+    {name:"Dumbbell or band curl", sets:3, rest:45},
+    {name:"Hammer curl", sets:2, rest:30},
+    {name:"Overhead dumbbell triceps", sets:3, rest:45},
+    {name:"Band pushdown", sets:2, rest:30}
   ]},
   {name:"Day 3 – Delts, chest, calves", exercises:[
-    {name:"Pull-ups", sets:"5×3–8", rest:120, cue:"Easy sets of half Day 1 score."},
-    {name:"Dumbbell squat", sets:"3×5", rest:120, cue:"With the pull-ups."},
-    {name:"Decline dumbbell bench", sets:"3×5", rest:45, cue:"Same bells. Flat if shoulder complains."},
-    {name:"Dumbbell RDL", sets:"3×5–8", rest:45, cue:"Same bells."},
-    {name:"Standing dumbbell calf raise", sets:"3×12–15", rest:45, cue:"Same bells. Last set one-leg negatives."},
-    {name:"Dumbbell side raise", sets:"3×12–15", rest:45, cue:"Light bell. Last set keep going."},
-    {name:"Dumbbell fly", sets:"2×10–12", rest:30, cue:"Same light bells."},
-    {name:"Dumbbell front raise", sets:"2×10–12", rest:30, cue:"Same light bells. Skip if shoulder hot."}
+    {name:"Pull-ups", sets:5, rest:120},
+    {name:"Dumbbell squat", sets:3, rest:120},
+    {name:"Decline dumbbell bench", sets:3, rest:45},
+    {name:"Dumbbell RDL", sets:3, rest:45},
+    {name:"Standing dumbbell calf raise", sets:3, rest:45},
+    {name:"Dumbbell side raise", sets:3, rest:45},
+    {name:"Dumbbell fly", sets:2, rest:30},
+    {name:"Dumbbell front raise", sets:2, rest:30}
   ]}
 ];
 
-function renderDay(day, container) {
-  let html = `<div class="day-header">${day.name}</div>`;
-  day.exercises.forEach((ex, i) => {
-    html += `<div class="exercise">
-      <h3>${ex.name}</h3>
-      <div class="meta">${ex.sets} · ${ex.rest}s rest</div>
-      <div class="cue">${ex.cue}</div>
-      <button class="timer" onclick="startTimer(${ex.rest}, this)">Start ${ex.rest}s rest</button>
-    </div>`;
+let currentDay = 0;
+let sessionStart = null;
+let sessionInterval = null;
+let restInterval = null;
+let restRemaining = 0;
+let history = JSON.parse(localStorage.getItem('workoutHistory') || '{}');
+
+function saveHistory() {
+  localStorage.setItem('workoutHistory', JSON.stringify(history));
+}
+
+function getLastWeight(exName) {
+  const h = history[exName];
+  return h && h.lastWeight ? h.lastWeight : '';
+}
+
+function updateHistory(exName, weight) {
+  if (!history[exName]) history[exName] = {};
+  history[exName].lastWeight = weight;
+  history[exName].lastDate = new Date().toISOString();
+  saveHistory();
+}
+
+function renderDaySelect() {
+  const sel = document.getElementById('daySelect');
+  sel.innerHTML = PLAN.map((d, i) => `<option value="${i}">${d.name}</option>`).join('');
+  sel.value = currentDay;
+  sel.onchange = () => { currentDay = parseInt(sel.value); renderExercises(); };
+}
+
+function renderExercises() {
+  const container = document.getElementById('exercises');
+  const day = PLAN[currentDay];
+  container.innerHTML = '';
+  day.exercises.forEach((ex, idx) => {
+    const lastW = getLastWeight(ex.name);
+    const div = document.createElement('div');
+    div.className = 'exercise';
+    div.draggable = true;
+    div.dataset.idx = idx;
+    div.innerHTML = `
+      <div class="ex-header">
+        <span class="ex-name" onclick="changeExercise(${idx})">${ex.name}</span>
+        <span>≡</span>
+      </div>
+      <div class="sets-control">
+        Sets: <button onclick="changeSets(${idx}, -1)">-</button> <span id="sets-${idx}">${ex.sets}</span> <button onclick="changeSets(${idx}, 1)">+</button>
+      </div>
+      <div id="sets-container-${idx}"></div>
+    `;
+    container.appendChild(div);
+    renderSets(idx, ex.sets, lastW);
   });
-  container.innerHTML = html;
+  setupDrag();
 }
 
-function showTab(id) {
-  document.querySelectorAll('#today,#week,#log').forEach(el => el.style.display = 'none');
-  document.getElementById(id).style.display = 'block';
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');
-  if (id === 'log') renderLog();
+function renderSets(exIdx, numSets, defaultWeight) {
+  const container = document.getElementById(`sets-container-${exIdx}`);
+  container.innerHTML = '';
+  for (let s = 0; s < numSets; s++) {
+    const row = document.createElement('div');
+    row.className = 'set-row';
+    row.innerHTML = `
+      <span>Set ${s+1}</span>
+      <input type="number" placeholder="Weight" value="${defaultWeight}" class="weight" data-ex="${exIdx}" data-set="${s}">
+      <input type="number" placeholder="Reps" class="reps" data-ex="${exIdx}" data-set="${s}">
+      <input type="number" placeholder="RIR" class="rir" data-ex="${exIdx}" data-set="${s}">
+    `;
+    container.appendChild(row);
+  }
 }
 
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.addEventListener('click', () => showTab(btn.dataset.tab));
-});
+function changeSets(exIdx, delta) {
+  const day = PLAN[currentDay];
+  day.exercises[exIdx].sets = Math.max(1, day.exercises[exIdx].sets + delta);
+  document.getElementById(`sets-${exIdx}`).textContent = day.exercises[exIdx].sets;
+  const lastW = getLastWeight(day.exercises[exIdx].name);
+  renderSets(exIdx, day.exercises[exIdx].sets, lastW);
+}
 
-// Today = Day 1 for now (or cycle later)
-renderDay(PLAN[0], document.getElementById('today'));
+function changeExercise(exIdx) {
+  const newName = prompt('Change to which exercise?\n' + ALL_EXERCISES.join('\n'), PLAN[currentDay].exercises[exIdx].name);
+  if (newName && ALL_EXERCISES.includes(newName)) {
+    PLAN[currentDay].exercises[exIdx].name = newName;
+    renderExercises();
+  }
+}
 
-let weekHtml = '';
-PLAN.forEach(d => { weekHtml += `<div class="day-header">${d.name}</div><p>${d.exercises.length} exercises</p>`; });
-document.getElementById('week').innerHTML = weekHtml;
+function setupDrag() {
+  const container = document.getElementById('exercises');
+  let dragged = null;
+  container.querySelectorAll('.exercise').forEach(el => {
+    el.addEventListener('dragstart', e => { dragged = el; el.classList.add('dragging'); });
+    el.addEventListener('dragend', () => { el.classList.remove('dragging'); dragged = null; });
+    el.addEventListener('dragover', e => {
+      e.preventDefault();
+      const after = getDragAfterElement(container, e.clientY);
+      if (after == null) container.appendChild(dragged);
+      else container.insertBefore(dragged, after);
+    });
+  });
+  container.addEventListener('drop', () => {
+    // Reorder PLAN array based on new DOM order
+    const newOrder = Array.from(container.children).map(el => parseInt(el.dataset.idx));
+    const day = PLAN[currentDay];
+    day.exercises = newOrder.map(i => day.exercises[i]);
+    renderExercises();
+  });
+}
 
-function startTimer(seconds, btn) {
-  let remaining = seconds;
-  const original = btn.textContent;
-  btn.disabled = true;
-  const interval = setInterval(() => {
-    remaining--;
-    btn.textContent = remaining + 's';
-    if (remaining <= 0) {
-      clearInterval(interval);
-      btn.textContent = 'Done';
-      setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 1500);
+function getDragAfterElement(container, y) {
+  const els = [...container.querySelectorAll('.exercise:not(.dragging)')];
+  return els.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset, element: child };
+    else return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function startSession() {
+  sessionStart = Date.now();
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('stopBtn').style.display = 'inline-block';
+  sessionInterval = setInterval(updateSessionTimer, 1000);
+}
+
+function stopSession() {
+  clearInterval(sessionInterval);
+  // Save logged data
+  document.querySelectorAll('.weight').forEach(input => {
+    const exIdx = input.dataset.ex;
+    const exName = PLAN[currentDay].exercises[exIdx].name;
+    if (input.value) updateHistory(exName, input.value);
+  });
+  document.getElementById('startBtn').style.display = 'inline-block';
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('sessionTimer').textContent = '0:00';
+  alert('Session saved. Weights updated for next time.');
+}
+
+function updateSessionTimer() {
+  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  document.getElementById('sessionTimer').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+function startRest(mins) {
+  if (restInterval) clearInterval(restInterval);
+  restRemaining = mins * 60;
+  document.getElementById('cancelRest').style.display = 'inline-block';
+  updateRestDisplay();
+  restInterval = setInterval(() => {
+    restRemaining--;
+    updateRestDisplay();
+    if (restRemaining <= 0) {
+      clearInterval(restInterval);
+      aggressiveAlarm();
+      document.getElementById('rest-display').textContent = 'GO!';
+      document.getElementById('cancelRest').style.display = 'none';
     }
   }, 1000);
 }
 
-function logSession() {
-  const entry = new Date().toLocaleString() + ' - Session completed\n';
-  const logs = JSON.parse(localStorage.getItem('workoutLogs') || '[]');
-  logs.push(entry);
-  localStorage.setItem('workoutLogs', JSON.stringify(logs));
-  renderLog();
+function updateRestDisplay() {
+  const m = Math.floor(restRemaining / 60);
+  const s = restRemaining % 60;
+  document.getElementById('rest-display').textContent = `${m}:${s.toString().padStart(2,'0')}`;
 }
 
-function renderLog() {
-  const logs = JSON.parse(localStorage.getItem('workoutLogs') || '[]');
-  document.getElementById('log-content').textContent = logs.length ? logs.join('\n') : 'No sessions logged yet.';
+function aggressiveAlarm() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq, duration, delay) {
+    setTimeout(() => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      gain.gain.value = 0.3;
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }, delay);
+  }
+  // Aggressive sequence
+  beep(880, 0.3, 0);
+  beep(660, 0.3, 400);
+  beep(880, 0.3, 800);
+  beep(660, 0.3, 1200);
+  beep(1100, 0.5, 1600);
 }
 
-function clearLog() {
-  localStorage.removeItem('workoutLogs');
-  renderLog();
-}
+document.getElementById('startBtn').onclick = startSession;
+document.getElementById('stopBtn').onclick = stopSession;
+document.querySelectorAll('.rest-btn').forEach(btn => {
+  btn.onclick = () => startRest(parseInt(btn.dataset.mins));
+});
+document.getElementById('cancelRest').onclick = () => {
+  clearInterval(restInterval);
+  document.getElementById('rest-display').textContent = '--:--';
+  document.getElementById('cancelRest').style.display = 'none';
+};
 
-// Simple log button for today
-document.getElementById('today').insertAdjacentHTML('beforeend', '<button onclick="logSession()" style="width:100%;margin-top:16px;padding:12px;background:#228822;color:#fff;border:none;border-radius:8px;font-size:1rem">Log Session</button>');
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+renderDaySelect();
+renderExercises();
 </script>
 </body>
 </html>
