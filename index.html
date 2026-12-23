@@ -15,18 +15,21 @@ h1{font-size:1.5rem;margin:0 0 12px}
 button.primary{background:#0066cc}
 button.danger{background:#cc3333}
 .session-timer{font-weight:bold;font-size:1.3rem;margin-left:auto}
-.exercise{background:#222;margin:12px 0;padding:14px;border-radius:10px;border-left:5px solid #0066cc;position:relative}
+.exercise{background:#222;margin:8px 0;padding:14px;border-radius:10px;border-left:6px solid #0066cc;position:relative;transition:background 0.2s}
 .exercise.sortable-ghost{opacity:0.4}
 .ex-header{display:flex;justify-content:space-between;align-items:center}
 .ex-name{font-weight:bold;font-size:1.15rem;cursor:pointer;flex:1}
 .handle{font-size:1.5rem;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none;min-width:44px;text-align:center}
 .sets-summary{color:#aaa;font-size:0.95rem;margin-right:8px}
+.ss-badge{font-size:0.8rem;padding:2px 6px;border-radius:4px;margin-right:8px;font-weight:bold}
 .details{display:none;margin-top:10px}
 .details.open{display:block}
 .sets-control{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:1.05rem}
 .sets-control button{padding:8px 14px;min-height:40px}
 .set-row{display:grid;grid-template-columns:50px 1fr 1fr 1fr;gap:8px;align-items:center;margin:8px 0;font-size:1rem}
 .set-row input{width:100%;padding:10px;background:#333;color:#fff;border:1px solid #555;border-radius:6px;font-size:1rem;min-height:44px}
+.ss-control{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ss-control select{background:#333;color:#fff;border:1px solid #555;padding:8px;border-radius:6px;font-size:1rem}
 .bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#1a1a1a;padding:12px;border-top:1px solid #333;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .rest-btn{background:#444;min-width:80px;min-height:48px;font-size:1rem}
 #rest-display{font-size:1.4rem;font-weight:bold;min-width:90px;text-align:center}
@@ -55,36 +58,38 @@ const ALL_EXERCISES = [
   "Decline dumbbell bench","Standing dumbbell calf raise","Dumbbell side raise","Dumbbell fly","Dumbbell front raise"
 ];
 
+const COLORS = ['#0066cc','#cc6600','#228822','#9933cc','#cc3366','#339999'];
+
 const PLAN = [
   {name:"Day 1 – Back and rear delts", exercises:[
-    {name:"Pull-ups", sets:4, rest:120},
-    {name:"Dumbbell squat", sets:3, rest:120},
-    {name:"Flat dumbbell bench", sets:3, rest:45},
-    {name:"One-arm dumbbell row", sets:3, rest:45},
-    {name:"Dumbbell RDL", sets:3, rest:45},
-    {name:"Band face pull", sets:3, rest:45},
-    {name:"Band pull-apart", sets:2, rest:30},
-    {name:"Hanging knee raise", sets:2, rest:30}
+    {name:"Pull-ups", sets:4, rest:120, ss:1},
+    {name:"Dumbbell squat", sets:3, rest:120, ss:1},
+    {name:"Flat dumbbell bench", sets:3, rest:45, ss:1},
+    {name:"One-arm dumbbell row", sets:3, rest:45, ss:2},
+    {name:"Dumbbell RDL", sets:3, rest:45, ss:2},
+    {name:"Band face pull", sets:3, rest:45, ss:2},
+    {name:"Band pull-apart", sets:2, rest:30, ss:3},
+    {name:"Hanging knee raise", sets:2, rest:30, ss:3}
   ]},
   {name:"Day 2 – Arms", exercises:[
-    {name:"Pull-ups", sets:3, rest:120},
-    {name:"Dumbbell squat", sets:3, rest:120},
-    {name:"Incline dumbbell bench", sets:3, rest:45},
-    {name:"Dumbbell RDL", sets:3, rest:45},
-    {name:"Dumbbell or band curl", sets:3, rest:45},
-    {name:"Hammer curl", sets:2, rest:30},
-    {name:"Overhead dumbbell triceps", sets:3, rest:45},
-    {name:"Band pushdown", sets:2, rest:30}
+    {name:"Pull-ups", sets:3, rest:120, ss:1},
+    {name:"Dumbbell squat", sets:3, rest:120, ss:1},
+    {name:"Incline dumbbell bench", sets:3, rest:45, ss:1},
+    {name:"Dumbbell RDL", sets:3, rest:45, ss:2},
+    {name:"Dumbbell or band curl", sets:3, rest:45, ss:2},
+    {name:"Hammer curl", sets:2, rest:30, ss:2},
+    {name:"Overhead dumbbell triceps", sets:3, rest:45, ss:3},
+    {name:"Band pushdown", sets:2, rest:30, ss:3}
   ]},
   {name:"Day 3 – Delts, chest, calves", exercises:[
-    {name:"Pull-ups", sets:5, rest:120},
-    {name:"Dumbbell squat", sets:3, rest:120},
-    {name:"Decline dumbbell bench", sets:3, rest:45},
-    {name:"Dumbbell RDL", sets:3, rest:45},
-    {name:"Standing dumbbell calf raise", sets:3, rest:45},
-    {name:"Dumbbell side raise", sets:3, rest:45},
-    {name:"Dumbbell fly", sets:2, rest:30},
-    {name:"Dumbbell front raise", sets:2, rest:30}
+    {name:"Pull-ups", sets:5, rest:120, ss:1},
+    {name:"Dumbbell squat", sets:3, rest:120, ss:1},
+    {name:"Decline dumbbell bench", sets:3, rest:45, ss:1},
+    {name:"Dumbbell RDL", sets:3, rest:45, ss:2},
+    {name:"Standing dumbbell calf raise", sets:3, rest:45, ss:2},
+    {name:"Dumbbell side raise", sets:3, rest:45, ss:2},
+    {name:"Dumbbell fly", sets:2, rest:30, ss:3},
+    {name:"Dumbbell front raise", sets:2, rest:30, ss:3}
   ]}
 ];
 
@@ -113,6 +118,10 @@ function updateHistory(exName, weight) {
   saveHistory();
 }
 
+function getColor(ss) {
+  return COLORS[(ss - 1) % COLORS.length];
+}
+
 function renderDaySelect() {
   const sel = document.getElementById('daySelect');
   sel.innerHTML = PLAN.map((d, i) => `<option value="${i}">${d.name}</option>`).join('');
@@ -126,11 +135,15 @@ function renderExercises() {
   container.innerHTML = '';
   day.exercises.forEach((ex, idx) => {
     const lastW = getLastWeight(ex.name);
+    const color = getColor(ex.ss || 1);
     const div = document.createElement('div');
     div.className = 'exercise';
     div.dataset.idx = idx;
+    div.style.borderLeftColor = color;
+    div.style.background = color + '22';
     div.innerHTML = `
       <div class="ex-header">
+        <span class="ss-badge" style="background:${color};color:#fff">SS${ex.ss || 1}</span>
         <span class="ex-name" onclick="changeExercise(${idx})">${ex.name}</span>
         <span class="sets-summary">${ex.sets} sets</span>
         <span class="handle" data-idx="${idx}">≡</span>
@@ -140,6 +153,13 @@ function renderExercises() {
           Sets: <button onclick="changeSets(${idx}, -1)">−</button> <span id="sets-${idx}">${ex.sets}</span> <button onclick="changeSets(${idx}, 1)">+</button>
         </div>
         <div id="sets-container-${idx}"></div>
+        <div class="ss-control">
+          Superset: 
+          <select onchange="changeSS(${idx}, this.value)">
+            ${[1,2,3,4,5].map(n => `<option value="${n}" ${n==(ex.ss||1)?'selected':''}>Group ${n}</option>`).join('')}
+          </select>
+          <button onclick="linkToPrev(${idx})">Link to above</button>
+        </div>
       </div>
     `;
     container.appendChild(div);
@@ -191,6 +211,18 @@ function changeSets(exIdx, delta) {
   if (header) header.textContent = day.exercises[exIdx].sets + ' sets';
   const lastW = getLastWeight(day.exercises[exIdx].name);
   renderSets(exIdx, day.exercises[exIdx].sets, lastW);
+}
+
+function changeSS(exIdx, newSS) {
+  PLAN[currentDay].exercises[exIdx].ss = parseInt(newSS);
+  renderExercises();
+}
+
+function linkToPrev(exIdx) {
+  if (exIdx === 0) return;
+  const prevSS = PLAN[currentDay].exercises[exIdx-1].ss || 1;
+  PLAN[currentDay].exercises[exIdx].ss = prevSS;
+  renderExercises();
 }
 
 function changeExercise(exIdx) {
